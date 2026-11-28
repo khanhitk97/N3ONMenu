@@ -18,6 +18,7 @@ jobs:
             -fobjc-arc \
             -framework Foundation \
             -framework UIKit \
+            -framework CoreGraphics \
             N3ONMenu.m -o N3ONMenu.dylib
           codesign -s - N3ONMenu.dylib
           ls -lh N3ONMenu.dylib
