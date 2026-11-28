@@ -118,7 +118,7 @@ static NSURLSessionDataTask * hooked_dataTaskWithRequest(id self, SEL _cmd, NSUR
     }
     UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleThreeFingerLongPress:)];
     lp.name = @"N3ONThreeFinger3Sec";
-    lp.numberOfTouchesRequired = 3;
+    lp.numberOfTouchesRequired = 2;
     lp.minimumPressDuration = 3.0;
     lp.cancelsTouchesInView = NO;
     [win addGestureRecognizer:lp];
