@@ -15,6 +15,7 @@ jobs:
           clang -dynamiclib -arch arm64 \
             -isysroot "$SDK_PATH" \
             -miphoneos-version-min=14.0 \
+            -install_name @rpath/N3ONMenu.dylib \
             -fobjc-arc \
             -framework Foundation \
             -framework UIKit \
