@@ -4,8 +4,9 @@
 @interface N3ONController : NSObject
 @property (nonatomic, assign) BOOL blockSentry;
 @property (nonatomic, strong) NSMutableArray<NSString *> *netLogs;
+@property (nonatomic, strong) UIButton *floatingButton;
 + (instancetype)shared;
-- (void)handleThreeFingerLongPress:(UILongPressGestureRecognizer *)gesture;
+- (void)attachFloatingButtonToActiveWindow;
 - (void)presentMenu;
 @end
 
@@ -110,24 +111,53 @@ static NSURLSessionDataTask * hooked_dataTaskWithRequest(id self, SEL _cmd, NSUR
     return vc;
 }
 
-- (void)attachGestureToActiveWindow {
+- (void)attachFloatingButtonToActiveWindow {
     UIWindow *win = [self activeWindow];
     if (!win) return;
-    for (UIGestureRecognizer *gr in win.gestureRecognizers) {
-        if ([gr.name isEqualToString:@"N3ONThreeFinger3Sec"]) return;
+
+    if (!self.floatingButton) {
+        UIButton *btn = [UIButton buttonWithType:UIButtonTypeCustom];
+        btn.frame = CGRectMake(12, 120, 44, 44);
+        btn.backgroundColor = [UIColor colorWithWhite:0.05 alpha:0.9];
+        btn.layer.cornerRadius = 22;
+        btn.layer.borderWidth = 1.5;
+        btn.layer.borderColor = [UIColor colorWithRed:0.0 green:1.0 blue:0.4 alpha:1.0].CGColor;
+        btn.layer.zPosition = 999999;
+
+        [btn setTitle:@"LOG" forState:UIControlStateNormal];
+        [btn setTitleColor:[UIColor colorWithRed:0.0 green:1.0 blue:0.4 alpha:1.0] forState:UIControlStateNormal];
+        btn.titleLabel.font = [UIFont boldSystemFontOfSize:12];
+
+        [btn addTarget:self action:@selector(presentMenu) forControlEvents:UIControlEventTouchUpInside];
+
+        UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleDrag:)];
+        [btn addGestureRecognizer:pan];
+
+        self.floatingButton = btn;
     }
-    UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleThreeFingerLongPress:)];
-    lp.name = @"N3ONThreeFinger3Sec";
-    lp.numberOfTouchesRequired = 2;
-    lp.minimumPressDuration = 3.0;
-    lp.cancelsTouchesInView = NO;
-    [win addGestureRecognizer:lp];
+
+    if (self.floatingButton.superview != win) {
+        [win addSubview:self.floatingButton];
+    }
+    [win bringSubviewToFront:self.floatingButton];
 }
 
-- (void)handleThreeFingerLongPress:(UILongPressGestureRecognizer *)gesture {
-    if (gesture.state == UIGestureRecognizerStateBegan) {
-        [self presentMenu];
-    }
+- (void)handleDrag:(UIPanGestureRecognizer *)pan {
+    UIView *btn = pan.view;
+    UIView *superview = btn.superview;
+    if (!btn || !superview) return;
+
+    CGPoint translation = [pan translationInView:superview];
+    CGFloat newX = btn.center.x + translation.x;
+    CGFloat newY = btn.center.y + translation.y;
+
+    CGFloat halfW = btn.bounds.size.width / 2.0;
+    CGFloat halfH = btn.bounds.size.height / 2.0;
+    newX = MAX(halfW + 4, MIN(superview.bounds.size.width - halfW - 4, newX));
+    newY = MAX(halfH + 44, MIN(superview.bounds.size.height - halfH - 20, newY));
+
+    btn.center = CGPointMake(newX, newY);
+    [pan setTranslation:CGPointZero inView:superview];
 }
 
 - (void)showAlertTitle:(NSString *)title message:(NSString *)message {
@@ -148,7 +178,7 @@ static NSURLSessionDataTask * hooked_dataTaskWithRequest(id self, SEL _cmd, NSUR
     NSString *logCountLabel = [NSString stringWithFormat:@"Xem Network Log (%lu)", (unsigned long)self.netLogs.count];
 
     UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"N3ON Dylib Menu"
-                                                                  message:@"Giữ 3 ngón tay 3 giây để mở"
+                                                                  message:@"Bấm nút LOG để mở (kéo thả để di chuyển)"
                                                            preferredStyle:UIAlertControllerStyleActionSheet];
 
     [sheet addAction:[UIAlertAction actionWithTitle:sentryLabel style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
@@ -206,12 +236,12 @@ static void N3ONInit(void) {
     }
 
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [[N3ONController shared] attachGestureToActiveWindow];
+        [[N3ONController shared] attachFloatingButtonToActiveWindow];
     });
     [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification
                                                      object:nil
                                                       queue:[NSOperationQueue mainQueue]
                                                  usingBlock:^(__unused NSNotification *note) {
-        [[N3ONController shared] attachGestureToActiveWindow];
+        [[N3ONController shared] attachFloatingButtonToActiveWindow];
     }];
 }
