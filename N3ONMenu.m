@@ -9,9 +9,9 @@
 - (void)presentMenu;
 @end
 
-static void (*orig_dataTaskWithRequest)(id, SEL, NSURLRequest *, void (^)(NSData *, NSURLResponse *, NSError *));
+static NSURLSessionDataTask * (*orig_dataTaskWithRequest)(id, SEL, NSURLRequest *, void (^)(NSData *, NSURLResponse *, NSError *));
 
-static void hooked_dataTaskWithRequest(id self, SEL _cmd, NSURLRequest *req, void (^completion)(NSData *, NSURLResponse *, NSError *)) {
+static NSURLSessionDataTask * hooked_dataTaskWithRequest(id self, SEL _cmd, NSURLRequest *req, void (^completion)(NSData *, NSURLResponse *, NSError *)) {
     N3ONController *ctrl = [N3ONController shared];
     NSString *urlStr = req.URL.absoluteString ?: @"";
 
@@ -29,7 +29,7 @@ static void hooked_dataTaskWithRequest(id self, SEL _cmd, NSURLRequest *req, voi
                 completion([NSData data], resp, nil);
             });
         }
-        return;
+        return nil;
     }
 
     @synchronized (ctrl.netLogs) {
@@ -65,7 +65,7 @@ static void hooked_dataTaskWithRequest(id self, SEL _cmd, NSURLRequest *req, voi
         }
     };
 
-    orig_dataTaskWithRequest(self, _cmd, req, wrappedCompletion);
+    return orig_dataTaskWithRequest(self, _cmd, req, wrappedCompletion);
 }
 
 @implementation N3ONController
